@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Bridge to English — Словарь</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <div class="game-container">
+    <header class="header">
+      <h1 class="title">BRIDGE TO ENGLISH</h1>
+      
+      <!-- Фильтр по категориям -->
+      <nav class="categories-nav" id="categoriesNav">
+        <!-- Кнопки категорий будут сгенерированы динамически -->
+      </nav>
+    </header>
+
+    <!-- Динамическая сетка карточек -->
+    <main class="cards-grid" id="cardsGrid">
+      <!-- Карточки слов будут вставляться сюда через JS -->
+    </main>
+  </div>
+
+  <!-- Кнопка старта игры (снизу справа) -->
+  <button class="start-game-btn" id="startGameBtn">🎮 НАЧАТЬ ИГРУ</button>
+
+  <!-- Модальное окно игры -->
+  <div class="quiz-modal" id="quizModal">
+    <div class="quiz-card" id="quizCard">
+      <button class="close-btn" id="closeQuizBtn">&times;</button>
+      <div class="quiz-score" id="quizScore">Счет: 0</div>
+      
+      <div id="quizContent">
+        <div class="quiz-question-label">Как переводится слово:</div>
+        <div class="quiz-word-ru" id="quizWordRu">...</div>
+        <div class="options-grid" id="optionsGrid"></div>
+      </div>
+
+      <!-- Экран победы -->
+      <!-- Экран победы -->
+<div class="win-screen" id="winScreen">
+  <div class="win-emoji">🏆🎉✨</div>
+  <h2 class="win-title">ПОБЕДА!</h2>
+  <p class="win-text">Вы отлично изучили все слова в этой категории!</p>
+  <div class="win-buttons">
+    <button class="win-restart-btn" id="winRestartBtn">ИГРАТЬ СНОВА</button>
+    <a href="../../index.html" class="win-home-btn">🏠 НА ГЛАВНУЮ</a>
+  </div>
+</div>
+    </div>
+  </div>
+
+
+  <!-- Кнопка перехода на главную страницу (слева внизу) -->
+  <a href="../../index.html" class="home-btn" id="mainHomeBtn">🏠 НА ГЛАВНУЮ</a>
+
+  <script>
+    // 1. Датасет со всеми категориями и словами
+    const gameData = [
+      {
+        id: "countries",
+        title: "Страны",
+        items: [
+          { id: 1, ru: "Россия", en: "Russia" },
+          { id: 2, ru: "Великобритания", en: "Great Britain" },
+          { id: 3, ru: "США", en: "The USA" },
+          { id: 4, ru: "Англия", en: "England" },
+          { id: 5, ru: "Франция", en: "France" },
+          { id: 6, ru: "Германия", en: "Germany" },
+          { id: 7, ru: "Италия", en: "Italy" },
+          { id: 8, ru: "Испания", en: "Spain" },
+          { id: 9, ru: "Китай", en: "China" },
+          { id: 10, ru: "Япония", en: "Japan" }
+        ]
+      },
+      {
+        id: "nationalities",
+        title: "Национальности",
+        items: [
+          { id: 101, ru: "Русский", en: "Russian" },
+          { id: 102, ru: "Англичанин", en: "English" },
+          { id: 103, ru: "Француз", en: "French" },
+          { id: 104, ru: "Немец", en: "German" },
+          { id: 105, ru: "Итальянец", en: "Italian" },
+          { id: 106, ru: "Испанец", en: "Spanish" },
+          { id: 107, ru: "Китаец", en: "Chinese" },
+          { id: 108, ru: "Японец", en: "Japanese" }
+        ]
+      }
+    ];
+
+    let currentCategoryId = "countries";
+
+    // 2. Элементы DOM
+    const categoriesNav = document.getElementById('categoriesNav');
+    const cardsGrid = document.getElementById('cardsGrid');
+
+    // 3. Озвучка слова на английском
+    function speakWord(text) {
+      if ('speechSynthesis' in window) {
+        window.speechSynthesis.cancel(); // отменяем предыдущую речь
+        const utterance = new SpeechSynthesisUtterance(text);
+        utterance.lang = 'en-US';
+        utterance.rate = 0.9;
+        window.speechSynthesis.speak(utterance);
+      }
+    }
+
+    // 4. Отрисовка кнопок категорий
+    function renderCategories() {
+      categoriesNav.innerHTML = '';
+      
+      gameData.forEach(category => {
+        const btn = document.createElement('button');
+        btn.className = `category-btn ${category.id === currentCategoryId ? 'active' : ''}`;
+        btn.textContent = category.title;
+        btn.onclick = () => {
+          currentCategoryId = category.id;
+          renderCategories();
+          renderCards();
+        };
+        categoriesNav.appendChild(btn);
+      });
+    }
+
+    // 5. Отрисовка карточек выбранной категории
+    function renderCards() {
+      cardsGrid.innerHTML = '';
+      
+      const currentCategory = gameData.find(cat => cat.id === currentCategoryId);
+      if (!currentCategory) return;
+
+      currentCategory.items.forEach(item => {
+        const card = document.createElement('div');
+        card.className = 'word-card';
+        card.onclick = () => speakWord(item.en);
+
+        card.innerHTML = `
+          <div class="card-inner">
+            <span class="audio-icon">🔊</span>
+            <span class="word-ru">${item.ru}</span>
+            <span class="word-en">${item.en}</span>
+          </div>
+        `;
+
+        cardsGrid.appendChild(card);
+      });
+    }
+
+    // Инициализация при загрузке страницы
+    renderCategories();
+    renderCards();
+
+    // ==========================================
+    // ЛОГИКА ИГРЫ С УГАДЫВАНИЕМ СЛОВ И ПОБЕДОЙ
+    // ==========================================
+    let score = 0;
+    let currentQuestionItem = null;
+    let isAnsweringBlocked = false;
+    let remainingItems = []; // Список неизученных слов в раунде
+
+    const startGameBtn = document.getElementById('startGameBtn');
+    const quizModal = document.getElementById('quizModal');
+    const closeQuizBtn = document.getElementById('closeQuizBtn');
+    const quizWordRu = document.getElementById('quizWordRu');
+    const optionsGrid = document.getElementById('optionsGrid');
+    const quizScore = document.getElementById('quizScore');
+    const quizContent = document.getElementById('quizContent');
+    const winScreen = document.getElementById('winScreen');
+    const winRestartBtn = document.getElementById('winRestartBtn');
+    const quizCard = document.getElementById('quizCard');
+
+    function startQuiz() {
+      score = 0;
+      quizScore.textContent = `Счет: ${score}`;
+      
+      const currentCategory = gameData.find(cat => cat.id === currentCategoryId);
+      if (!currentCategory || currentCategory.items.length < 2) {
+        alert("В этой категории недостаточно слов для игры!");
+        return;
+      }
+
+      // Создаем копию слов для прохождения всей категории
+      remainingItems = [...currentCategory.items];
+      
+      quizContent.style.display = 'block';
+      winScreen.style.display = 'none';
+      quizCard.classList.remove('win-animation');
+      
+      quizModal.classList.add('active');
+      nextQuestion();
+    }
+
+    function closeQuiz() {
+      quizModal.classList.remove('active');
+    }
+
+    function getRandomItems(arr, count) {
+      const shuffled = [...arr].sort(() => 0.5 - Math.random());
+      return shuffled.slice(0, count);
+    }
+
+    function nextQuestion() {
+      isAnsweringBlocked = false;
+
+      // Если слов больше не осталось — выигрыш!
+      if (remainingItems.length === 0) {
+        showWinScreen();
+        return;
+      }
+
+      // Случайным образом берем одно из оставшихся слов
+      const randomIndex = Math.floor(Math.random() * remainingItems.length);
+      currentQuestionItem = remainingItems[randomIndex];
+
+      quizWordRu.textContent = currentQuestionItem.ru;
+
+      // Варианты ответа
+      const options = [currentQuestionItem.en];
+      const allWords = gameData.flatMap(cat => cat.items);
+      const wrongOptions = allWords
+        .filter(item => item.en !== currentQuestionItem.en)
+        .map(item => item.en);
+
+      options.push(...getRandomItems(wrongOptions, 3));
+      options.sort(() => 0.5 - Math.random());
+
+      optionsGrid.innerHTML = '';
+      options.forEach(optionText => {
+        const btn = document.createElement('button');
+        btn.className = 'option-btn';
+        btn.textContent = optionText;
+        btn.onclick = () => checkAnswer(optionText, btn);
+        optionsGrid.appendChild(btn);
+      });
+    }
+
+    function checkAnswer(selectedOption, buttonEl) {
+      if (isAnsweringBlocked) return;
+      isAnsweringBlocked = true;
+
+      speakWord(selectedOption);
+
+      if (selectedOption === currentQuestionItem.en) {
+        // ПРАВИЛЬНЫЙ ОТВЕТ
+        buttonEl.classList.add('correct');
+        score += 10;
+        quizScore.textContent = `Счет: ${score}`;
+
+        // Удаляем отгаданное слово из списка оставшихся
+        remainingItems = remainingItems.filter(item => item.id !== currentQuestionItem.id);
+
+        // Переходим к следующему вопросу
+        setTimeout(() => {
+          nextQuestion();
+        }, 1000);
+
+      } else {
+        // НЕПРАВИЛЬНЫЙ ОТВЕТ
+        buttonEl.classList.add('wrong');
+
+        // Ждем 1 секунду, убираем подсветку ошибки и даем попробовать снова (слово не меняется)
+        setTimeout(() => {
+          buttonEl.classList.remove('wrong');
+          isAnsweringBlocked = false;
+        }, 1000);
+      }
+    }
+
+    function showWinScreen() {
+      quizContent.style.display = 'none';
+      winScreen.style.display = 'block';
+      quizCard.classList.add('win-animation');
+    }
+
+    startGameBtn.onclick = startQuiz;
+    closeQuizBtn.onclick = closeQuiz;
+    winRestartBtn.onclick = startQuiz;
+  </script>
+</body>
+</html>

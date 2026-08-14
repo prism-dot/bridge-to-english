@@ -1,0 +1,140 @@
+/* Общие сбросы и фон в стиле ретро-игр */
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  font-family: 'Arial Black', Impact, sans-serif;
+  background-color: #1a110a;
+  background-image: radial-gradient(#2d1e12 15%, transparent 16%),
+                    radial-gradient(#2d1e12 15%, transparent 16%);
+  background-size: 60px 60px;
+  background-position: 0 0, 30px 30px;
+  color: #fff;
+  min-height: 100vh;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 20px;
+}
+
+.game-container {
+  max-width: 1100px;
+  width: 100%;
+  background: rgba(36, 20, 10, 0.85);
+  border: 4px solid #b8860b;
+  border-radius: 12px;
+  padding: 30px;
+  box-shadow: 0 0 30px rgba(0, 0, 0, 0.8), inset 0 0 15px rgba(184, 134, 11, 0.3);
+}
+
+/* Шапка */
+.header {
+  text-align: center;
+  margin-bottom: 30px;
+}
+
+.title {
+  font-size: 2.5rem;
+  color: #ffd700;
+  text-shadow: 3px 3px 0 #000, -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000;
+  letter-spacing: 2px;
+}
+
+.subtitle {
+  font-family: Arial, sans-serif;
+  font-weight: bold;
+  color: #d2b48c;
+  margin-top: 5px;
+}
+
+/* Сетка книг */
+.books-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+  gap: 20px;
+  justify-items: center;
+}
+
+/* Карточка книги (объемный вид) */
+.book-card {
+  text-decoration: none;
+  perspective: 600px;
+  width: 130px;
+  height: 170px;
+  display: block;
+}
+
+.book-cover {
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(135deg, #2b580c, #639a00);
+  border: 3px solid #ffd700;
+  border-radius: 6px 12px 12px 6px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  box-shadow: 5px 5px 15px rgba(0, 0, 0, 0.6), inset -5px 0 10px rgba(0,0,0,0.3);
+  position: relative;
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+  cursor: pointer;
+}
+
+/* Левый корешок книги */
+.book-cover::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 12px;
+  background: rgba(0, 0, 0, 0.25);
+  border-right: 2px solid rgba(255, 255, 255, 0.2);
+  border-radius: 3px 0 0 3px;
+}
+
+/* Золотая рамка внутри обложки */
+.book-cover::after {
+  content: '';
+  position: absolute;
+  top: 8px;
+  bottom: 8px;
+  left: 18px;
+  right: 8px;
+  border: 1px solid rgba(255, 215, 0, 0.5);
+  border-radius: 4px;
+  pointer-events: none;
+}
+
+.book-number {
+  font-size: 3rem;
+  color: #ffffff;
+  text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.8);
+  line-height: 1;
+  z-index: 1;
+}
+
+.book-label {
+  font-size: 0.8rem;
+  color: #ffd700;
+  letter-spacing: 1px;
+  margin-top: 5px;
+  z-index: 1;
+}
+
+/* Hover эффект (книга приподнимается и увеличивается) */
+.book-card:hover .book-cover {
+  transform: translateY(-8px) scale(1.05);
+  box-shadow: 8px 12px 20px rgba(0, 0, 0, 0.8), inset -5px 0 10px rgba(0,0,0,0.2);
+  border-color: #fff;
+}
+
+/* Разные цвета для разнообразия (опционально) */
+.book-card:nth-child(5n+1) .book-cover { background: linear-gradient(135deg, #8b0000, #dc143c); }
+.book-card:nth-child(5n+2) .book-cover { background: linear-gradient(135deg, #1f3c88, #070d59); }
+.book-card:nth-child(5n+3) .book-cover { background: linear-gradient(135deg, #2b580c, #639a00); }
+.book-card:nth-child(5n+4) .book-cover { background: linear-gradient(135deg, #b85b00, #ff8c00); }
+.book-card:nth-child(5n+5) .book-cover { background: linear-gradient(135deg, #4a154b, #6b1168); }
